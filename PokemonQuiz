@@ -1,0 +1,559 @@
+"""
+=============================================================
+  THE CASE OF THE BLACKWOOD MANOR MURDER
+  A Sherlock Holmes Interactive Mystery
+  Built with Python 3 + tkinter (no external dependencies)
+=============================================================
+"""
+
+import tkinter as tk
+
+
+# ─────────────────────────────────────────────────────────────
+#  STORY DATA
+#
+#  Each node:
+#    "text"    : narrative paragraph(s) shown to the player
+#    "choices" : list of dicts  {label, next}
+#               (empty list  --> terminal / ending node)
+#    "ending"  : "win" | "lose" | None
+# ─────────────────────────────────────────────────────────────
+
+STORY = {
+
+    # ══════════════════════════════════════════════════════════
+    # INTRO
+    # ══════════════════════════════════════════════════════════
+    "start": {
+        "text": (
+            "London, 1895.  A thick November fog clings to Baker Street as you "
+            "and Dr. Watson receive an urgent summons to Blackwood Manor.\n\n"
+            "Lord Edmund Blackwood has been found dead in his locked study - "
+            "a single gunshot wound.  The door was bolted from the inside.  "
+            "Three suspects were present that evening:\n\n"
+            "  Lady Vivienne Blackwood  --  Edmund's estranged wife\n"
+            "  Mr. Reginald Holt        --  Edmund's business partner\n"
+            "  Miss Clara Fenn          --  the parlour maid\n\n"
+            "Inspector Lestrade looks relieved to see you.  'The Yard is stumped, "
+            "Mr. Holmes.  Where do you begin?'"
+        ),
+        "choices": [
+            {"label": "Examine the locked study first",          "next": "examine_study"},
+            {"label": "Interrogate the suspects immediately",    "next": "interrogate_first"},
+            {"label": "Review the household staff's movements",  "next": "staff_movements"},
+        ],
+        "ending": None,
+    },
+
+    # ══════════════════════════════════════════════════════════
+    # DECISION POINT 1
+    # ══════════════════════════════════════════════════════════
+    "examine_study": {
+        "text": (
+            "The study is immaculate save for a faint smell of burnt powder and "
+            "a single overturned inkwell.  You notice two critical details:\n\n"
+            "  1.  The bolt IS thrown -- yet the window latch shows faint scratch "
+            "marks consistent with a thin wire used from outside.\n\n"
+            "  2.  A half-burned letter in the fireplace bears the initials 'R.H.' "
+            "and references a fraudulent land deed.\n\n"
+            "Watson points to Edmund's desk diary -- today's entry reads:\n"
+            "'Must confront R.H. tonight.  If he refuses, I expose him tomorrow.'"
+        ),
+        "choices": [
+            {"label": "Follow the wire -- examine the exterior window ledge",  "next": "window_ledge"},
+            {"label": "Chase the financial fraud angle -- search the safe",    "next": "search_safe"},
+        ],
+        "ending": None,
+    },
+
+    "interrogate_first": {
+        "text": (
+            "You gather the three suspects in the drawing room.  "
+            "Lady Vivienne is composed to the point of coldness.  "
+            "Reginald Holt's left hand trembles slightly.  "
+            "Miss Clara Fenn weeps quietly into a handkerchief.\n\n"
+            "Lady Vivienne volunteers: 'I was in my boudoir all evening.'  "
+            "Holt says: 'I left at half past nine -- before the shot was heard.'  "
+            "Clara whispers: 'I heard Mr. Holt arguing with his lordship through "
+            "the study door at quarter to ten.'\n\n"
+            "Holt's alibi contradicts Clara's testimony -- and his hand won't stop shaking."
+        ),
+        "choices": [
+            {"label": "Press Holt about the discrepancy in his alibi",  "next": "press_holt"},
+            {"label": "Ask Clara exactly what she heard",               "next": "window_ledge"},
+        ],
+        "ending": None,
+    },
+
+    "staff_movements": {
+        "text": (
+            "The butler, Graves, produces the evening's servant register.  "
+            "Every staff member is accounted for -- except for a fifteen-minute "
+            "gap in Reginald Holt's recorded departure time.\n\n"
+            "More telling: the groundskeeper mentions he saw someone 'loitering "
+            "beneath the study window' just before the shot rang out.  "
+            "The figure wore a grey overcoat -- the same cut as Holt's."
+        ),
+        "choices": [
+            {"label": "Examine the study window from outside",        "next": "window_ledge"},
+            {"label": "Search Holt's carriage for the grey overcoat", "next": "search_safe"},
+        ],
+        "ending": None,
+    },
+
+    # ══════════════════════════════════════════════════════════
+    # DECISION POINT 2
+    # ══════════════════════════════════════════════════════════
+    "window_ledge": {
+        "text": (
+            "Outside the study window you find exactly what the scratch marks "
+            "promised: a thin piano wire coiled behind the ivy, still attached "
+            "to a small hook.  The wire was used to flip the window bolt shut "
+            "after the killer exited -- creating the illusion of a locked room.\n\n"
+            "A partial boot print in the soft earth matches a size ten -- consistent "
+            "with a gentleman's boot rather than a servant's.\n\n"
+            "Watson finds a monogrammed cufflink pressed into the mud: the letters "
+            "'R.H.' etched in silver."
+        ),
+        "choices": [
+            {"label": "The cufflink is conclusive -- arrest Holt now",             "next": "arrest_holt_early"},
+            {"label": "Solid, but a cufflink alone won't convict -- find the gun", "next": "find_gun"},
+        ],
+        "ending": None,
+    },
+
+    "search_safe": {
+        "text": (
+            "The safe behind the portrait of Edmund's father holds three items: "
+            "a bundle of forged land deeds with Holt's counter-signature, "
+            "an insurance policy for 40,000 pounds (beneficiary: Holt's private company), "
+            "and a sealed letter addressed to Scotland Yard -- written in Edmund's "
+            "hand and dated this very evening.\n\n"
+            "Edmund intended to post it at dawn.  Holt knew.  "
+            "The motive is airtight: exposure would have meant prison and ruin."
+        ),
+        "choices": [
+            {"label": "The documents are enough -- bring Holt in",          "next": "arrest_holt_early"},
+            {"label": "Confirm the physical evidence first -- find the gun", "next": "find_gun"},
+        ],
+        "ending": None,
+    },
+
+    # ══════════════════════════════════════════════════════════
+    # DECISION POINT 3
+    # ══════════════════════════════════════════════════════════
+    "arrest_holt_early": {
+        "text": (
+            "Lestrade claps Holt in irons with visible pleasure.  Holt splutters "
+            "his innocence -- loudly enough that Lady Vivienne smirks.\n\n"
+            "But at the station, Holt's solicitor produces a receipt: Holt dined "
+            "at his club until nine fifty-five.  The coroner places time of death "
+            "at precisely ten o'clock.  The journey from the club to Blackwood "
+            "Manor takes twenty minutes minimum.\n\n"
+            "The cufflink and documents are damning, yet the timeline exonerates "
+            "him for the moment of the shot.  Lestrade glares at you.  "
+            "'Someone else pulled the trigger, Holmes -- but who?'"
+        ),
+        "choices": [
+            {"label": "Lady Vivienne -- she knew about the fraud and acted first", "next": "accuse_vivienne"},
+            {"label": "Go back to the scene -- you missed something",              "next": "find_gun"},
+        ],
+        "ending": None,
+    },
+
+    "find_gun": {
+        "text": (
+            "A meticulous search of the manor grounds reveals the revolver "
+            "hidden inside a hollowed-out croquet mallet in the garden shed.  "
+            "The barrel still carries traces of fresh oil -- wiped but not cleaned "
+            "thoroughly.  On the grip: a faint impression of a woman's ring, "
+            "a distinct oval intaglio.\n\n"
+            "You recall Lady Vivienne wears an oval cameo ring on her right hand.  "
+            "She, unlike Holt, has no alibi witness for the critical window.  "
+            "And she stood to inherit the estate -- Edmund had not yet changed "
+            "his will despite their estrangement.\n\n"
+            "But Holt's documents and cufflink still implicate him as an accomplice "
+            "at minimum.  The picture is sharpening."
+        ),
+        "choices": [
+            {"label": "Confront Lady Vivienne with the revolver and ring impression",  "next": "confront_vivienne"},
+            {"label": "Press Holt -- someone must have told her where to find him",    "next": "press_holt"},
+        ],
+        "ending": None,
+    },
+
+    # ══════════════════════════════════════════════════════════
+    # DECISION POINT 4
+    # ══════════════════════════════════════════════════════════
+    "confront_vivienne": {
+        "text": (
+            "You present the revolver and the ring impression to Lady Vivienne "
+            "in the drawing room.  She holds your gaze for exactly three seconds -- "
+            "then the composure cracks.\n\n"
+            "'He was going to cut me out entirely,' she says quietly.  "
+            "'Reginald told me about the letter to Scotland Yard -- he said if "
+            "Edmund was arrested, I would be dragged through the mud as his "
+            "accomplice.  I had nothing to do with the fraud.  Nothing.'\n\n"
+            "'Reginald gave you the revolver,' you say.  She closes her eyes.  "
+            "'He said it was the only way.  He would handle the door from outside -- "
+            "I simply had to... and then leave through the window as he directed.'\n\n"
+            "The conspiracy is complete.  Holt supplied the plan and the alibi; "
+            "Vivienne pulled the trigger."
+        ),
+        "choices": [
+            {"label": "Arrest both Vivienne and Holt as co-conspirators",              "next": "correct_ending"},
+            {"label": "Vivienne acted under duress -- arrest Holt alone as mastermind","next": "lose_nuance"},
+        ],
+        "ending": None,
+    },
+
+    "press_holt": {
+        "text": (
+            "Holt, confronted with the timeline collapse of his own alibi story, "
+            "finally breaks under sustained questioning.  He admits he and "
+            "Lady Vivienne arranged the killing jointly -- he coached her through "
+            "the window-wire method and supplied the revolver, then fabricated "
+            "a club alibi with a bribed waiter.\n\n"
+            "He attempts to minimise his role: 'I never fired a shot.'  "
+            "True -- but conspiracy to murder carries the same sentence as the act."
+        ),
+        "choices": [
+            {"label": "Arrest both immediately",                     "next": "correct_ending"},
+            {"label": "Holt is the real villain -- let Vivienne go", "next": "lose_nuance"},
+        ],
+        "ending": None,
+    },
+
+    "accuse_vivienne": {
+        "text": (
+            "You present your theory to Lestrade: Vivienne, knowing about the "
+            "fraud, acted to protect herself and seize the inheritance.  "
+            "Lestrade arrests her.\n\n"
+            "But at trial, her defence produces the complete correspondence "
+            "between Holt and Vivienne -- showing Holt as architect of the plan, "
+            "Vivienne as a coerced participant who feared Holt would implicate "
+            "her in the fraud if she refused.  The jury convicts Holt but "
+            "acquits Vivienne on grounds of duress.\n\n"
+            "The press calls it a partial verdict.  You solved half the case."
+        ),
+        "choices": [],
+        "ending": "lose",
+    },
+
+    # ══════════════════════════════════════════════════════════
+    # ENDINGS
+    # ══════════════════════════════════════════════════════════
+    "correct_ending": {
+        "text": (
+            "CASE CLOSED -- THE BLACKWOOD MANOR MURDER\n\n"
+            "Lady Vivienne Blackwood and Mr. Reginald Holt are arrested and "
+            "subsequently tried at the Old Bailey.  The prosecution presents "
+            "the forged deeds, the piano wire, the cufflink, the revolver, "
+            "and Holt's own confession extracted under your interrogation.\n\n"
+            "Both are convicted of murder in the first degree.  "
+            "Holt, as the mastermind, receives the harsher sentence.\n\n"
+            "As you and Watson ride back to Baker Street, he remarks:\n"
+            "'Remarkable deduction, Holmes.  How did you know it was both of them?'\n\n"
+            "'Elementary, Watson.  One suspect had the motive and the knowledge.  "
+            "The other had the alibi and the means.  Separately, each was innocent.  "
+            "Together, they were inevitable.'"
+        ),
+        "choices": [],
+        "ending": "win",
+    },
+
+    "lose_nuance": {
+        "text": (
+            "VERDICT: INCOMPLETE\n\n"
+            "Your arrest is half-correct -- the one you charged is convicted.  "
+            "But the accomplice, lacking a direct charge with sufficient evidence, "
+            "walks free on a technicality.\n\n"
+            "The newspapers are unkind.  'Holmes Fumbles Blackwood Case' reads "
+            "the headline in the Morning Post.  Mrs. Hudson cuts out the article "
+            "and leaves it on your chair without a word.\n\n"
+            "Watson, ever diplomatic, pours you a brandy.  'Half a victory, Holmes.'\n\n"
+            "'Half a victory,' you reply, 'is entirely indistinguishable from "
+            "half a defeat.'"
+        ),
+        "choices": [],
+        "ending": "lose",
+    },
+}
+
+
+# ─────────────────────────────────────────────────────────────
+#  COLOUR CONSTANTS  --  Victorian dark palette
+# ─────────────────────────────────────────────────────────────
+
+C = {
+    "bg":          "#1a1a2e",   # deep navy background
+    "panel":       "#16213e",   # slightly lighter for text area
+    "text":        "#e8d5a3",   # aged parchment / cream
+    "accent":      "#c9a84c",   # antique gold
+    "accent_dark": "#7a5c1e",   # darker gold for borders/dividers
+    "btn_bg":      "#0f3460",   # dark blue choice buttons
+    "btn_hover":   "#1a4a7a",   # lighter blue on hover
+    "win_bg":      "#1e3d1e",   # dark green win banner
+    "win_fg":      "#a8ffa8",   # light green text
+    "lose_bg":     "#3d1e1e",   # dark red lose banner
+    "lose_fg":     "#ffa8a8",   # light red text
+    "restart_bg":  "#c9a84c",   # gold restart button
+    "restart_fg":  "#1a1a2e",   # dark text on gold button
+}
+
+
+# ─────────────────────────────────────────────────────────────
+#  GAME CLASS
+# ─────────────────────────────────────────────────────────────
+
+class SherlockGame:
+    """
+    Main game controller.
+
+    KEY LAYOUT FIX:
+    The ending_frame is packed BETWEEN the choices area and the
+    footer -- always present in the widget tree.  The banner_label
+    and restart_btn live inside it and are shown/hidden with
+    pack/pack_forget.  This prevents them from being pushed below
+    the footer (the original bug).
+    """
+
+    def __init__(self, root: tk.Tk):
+        self.root = root
+        self.choice_buttons = []
+        self._configure_window()
+        self._build_ui()
+        self.go_to("start")
+
+    # ── Window setup ─────────────────────────────────────────
+
+    def _configure_window(self):
+        self.root.title("The Case of the Blackwood Manor Murder  |  Sherlock Holmes Mystery")
+        self.root.configure(bg=C["bg"])
+        self.root.minsize(720, 560)
+        self.root.update_idletasks()
+        w, h = 860, 700
+        x = (self.root.winfo_screenwidth()  - w) // 2
+        y = (self.root.winfo_screenheight() - h) // 2
+        self.root.geometry(f"{w}x{h}+{x}+{y}")
+
+    # ── Build all widgets once ───────────────────────────────
+
+    def _build_ui(self):
+
+        # ── Header ──────────────────────────────────────────
+        header = tk.Frame(self.root, bg=C["bg"], pady=10)
+        header.pack(fill="x")
+
+        tk.Label(
+            header,
+            text="*  THE CASE OF THE BLACKWOOD MANOR MURDER  *",
+            font=("Georgia", 13, "bold"),
+            fg=C["accent"],
+            bg=C["bg"],
+        ).pack()
+
+        tk.Label(
+            header,
+            text="A Sherlock Holmes Interactive Mystery",
+            font=("Georgia", 10, "italic"),
+            fg=C["text"],
+            bg=C["bg"],
+        ).pack()
+
+        # ── Top divider ─────────────────────────────────────
+        tk.Frame(self.root, bg=C["accent_dark"], height=2).pack(fill="x", padx=30)
+
+        # ── Story text panel (expands to fill available space) ─
+        text_border = tk.Frame(self.root, bg=C["accent_dark"], padx=2, pady=2)
+        text_border.pack(fill="both", expand=True, padx=30, pady=10)
+
+        text_inner = tk.Frame(text_border, bg=C["panel"])
+        text_inner.pack(fill="both", expand=True)
+
+        scrollbar = tk.Scrollbar(
+            text_inner,
+            bg=C["bg"],
+            troughcolor=C["panel"],
+            activebackground=C["accent_dark"],
+        )
+        scrollbar.pack(side="right", fill="y")
+
+        self.text_widget = tk.Text(
+            text_inner,
+            wrap="word",
+            font=("Georgia", 11),
+            fg=C["text"],
+            bg=C["panel"],
+            relief="flat",
+            bd=0,
+            padx=20,
+            pady=14,
+            state="disabled",
+            cursor="arrow",
+            spacing1=2,
+            spacing3=4,
+            highlightthickness=0,
+            yscrollcommand=scrollbar.set,
+        )
+        self.text_widget.pack(side="left", fill="both", expand=True)
+        scrollbar.config(command=self.text_widget.yview)
+
+        # ── Mid divider ─────────────────────────────────────
+        tk.Frame(self.root, bg=C["accent_dark"], height=1).pack(fill="x", padx=30)
+
+        # ── Choices area ────────────────────────────────────
+        self.choices_frame = tk.Frame(self.root, bg=C["bg"], pady=6)
+        self.choices_frame.pack(fill="x", padx=30)
+
+        self.choices_label = tk.Label(
+            self.choices_frame,
+            text="-- Your deduction --",
+            font=("Georgia", 9, "italic"),
+            fg=C["accent_dark"],
+            bg=C["bg"],
+        )
+        self.choices_label.pack(pady=(2, 4))
+
+        self.btn_container = tk.Frame(self.choices_frame, bg=C["bg"])
+        self.btn_container.pack(fill="x")
+
+        # ── Ending frame  <-- THE FIX ────────────────────────
+        #    Always packed here, before the footer.
+        #    Children (banner + restart button) are shown/hidden
+        #    dynamically -- they never fight with footer geometry.
+        self.ending_frame = tk.Frame(self.root, bg=C["bg"])
+        self.ending_frame.pack(fill="x", padx=30, pady=(2, 4))
+
+        self.banner_label = tk.Label(
+            self.ending_frame,
+            text="",
+            font=("Georgia", 11, "bold"),
+            fg=C["text"],
+            bg=C["bg"],
+            padx=16,
+            pady=6,
+        )
+        # NOT packed yet -- shown only at endings
+
+        self.restart_btn = tk.Button(
+            self.ending_frame,
+            text="  Play Again  ",
+            font=("Georgia", 11, "bold"),
+            fg=C["restart_fg"],
+            bg=C["restart_bg"],
+            activebackground=C["accent_dark"],
+            activeforeground=C["text"],
+            relief="flat",
+            padx=20,
+            pady=8,
+            cursor="hand2",
+            command=self.restart,
+        )
+        # NOT packed yet -- shown only at endings
+
+        # ── Footer ──────────────────────────────────────────
+        tk.Frame(self.root, bg=C["accent_dark"], height=1).pack(fill="x", padx=30)
+        tk.Label(
+            self.root,
+            text='"When you have eliminated the impossible, whatever remains must be the truth."',
+            font=("Times New Roman", 9, "italic"),
+            fg=C["accent_dark"],
+            bg=C["bg"],
+        ).pack(pady=(3, 6))
+
+    # ── Core navigation ──────────────────────────────────────
+
+    def go_to(self, node_key: str):
+        """Render the story node for node_key."""
+
+        node = STORY[node_key]
+
+        # Refresh story text
+        self._set_text(node["text"])
+
+        # Remove old choice buttons
+        for btn in self.choice_buttons:
+            btn.destroy()
+        self.choice_buttons.clear()
+
+        # Always hide ending widgets first (handles restart flow cleanly)
+        self.banner_label.pack_forget()
+        self.restart_btn.pack_forget()
+        self.choices_label.config(text="-- Your deduction --", fg=C["accent_dark"])
+
+        if node["choices"]:
+            # Build a button for each available choice
+            for choice in node["choices"]:
+                btn = tk.Button(
+                    self.btn_container,
+                    text=choice["label"],
+                    font=("Georgia", 10),
+                    fg=C["text"],
+                    bg=C["btn_bg"],
+                    activebackground=C["btn_hover"],
+                    activeforeground=C["accent"],
+                    relief="flat",
+                    padx=14,
+                    pady=7,
+                    cursor="hand2",
+                    wraplength=760,
+                    justify="center",
+                    # Default argument capture prevents late-binding closure bug
+                    command=lambda nxt=choice["next"]: self.go_to(nxt),
+                )
+                btn.pack(fill="x", pady=3)
+                self.choice_buttons.append(btn)
+        else:
+            # Terminal node -- show ending
+            self.choices_label.config(text="", fg=C["bg"])
+            self._show_ending(node.get("ending"))
+
+    def _set_text(self, content: str):
+        """Replace the content of the read-only story Text widget."""
+        self.text_widget.config(state="normal")
+        self.text_widget.delete("1.0", "end")
+        self.text_widget.insert("1.0", content)
+        self.text_widget.config(state="disabled")
+        self.text_widget.yview_moveto(0.0)
+
+    def _show_ending(self, result: str):
+        """Pack the banner and restart button inside the ending_frame."""
+        if result == "win":
+            self.banner_label.config(
+                text="  CASE SOLVED  --  A triumph of deduction  ",
+                fg=C["win_fg"],
+                bg=C["win_bg"],
+            )
+        else:
+            self.banner_label.config(
+                text="  CASE UNSOLVED  --  The truth eluded you  ",
+                fg=C["lose_fg"],
+                bg=C["lose_bg"],
+            )
+
+        self.banner_label.pack(fill="x", pady=(4, 6))
+        self.restart_btn.pack(pady=(0, 4))
+
+    # ── Restart ──────────────────────────────────────────────
+
+    def restart(self):
+        """Hide ending UI and reset to the opening node."""
+        self.banner_label.pack_forget()
+        self.restart_btn.pack_forget()
+        self.go_to("start")
+
+
+# ─────────────────────────────────────────────────────────────
+#  ENTRY POINT
+# ─────────────────────────────────────────────────────────────
+
+def main():
+    root = tk.Tk()
+    SherlockGame(root)
+    root.mainloop()
+
+
+if __name__ == "__main__":
+    main()
+    
